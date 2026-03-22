@@ -18,7 +18,7 @@ elif ! curl -s -X POST "http://localhost:8080/slots/0?action=restore" \
   echo "⚠️  No cache found" >&2
 fi
 
-# Cleanup function - saves KV cache
+# Run opencode in foreground, save cache on exit using trap
 save_cache() {
   echo "💾 Saving KV cache: $ENCODED_PATH.bin"
   if curl -s -X POST "http://localhost:8080/slots/0?action=save" \
@@ -27,9 +27,6 @@ save_cache() {
     echo "✓ Saved"
   fi
 }
+trap save_cache EXIT INT TERM
 
-# Run opencode in background, wait for it, then save cache
-/root/.opencode/bin/opencode "$@" &
-OPENCODE_PID=$!
-wait $OPENCODE_PID
-save_cache
+/root/.opencode/bin/opencode "$@"
