@@ -2,24 +2,30 @@
 # sopencode - opencode wrapper with KV cache management
 # Automatically saves/restores llama.cpp slot KV cache based on current directory
 
-# Get full path and encode it (replace spaces with underscores)
+# Get full path and encode it (replace /, \, and spaces with underscores)
 FULL_PATH=$(pwd)
-ENCODED_PATH=$(echo "$FULL_PATH" | sed 's/ /_/g')
+ENCODED_PATH=$(echo "$FULL_PATH" | sed 's|[\/\\ ]|_|g')
 
 # Restore KV cache before opencode starts (summary log, non-blocking)
 echo "🔄 Restoring KV cache: $ENCODED_PATH.bin"
-if ! curl -s -X POST "http://localhost:8080/slots/0?action=restore" \
+if curl -s -X POST "http://localhost:8080/slots/0?action=restore" \
+  -H "Content-Type: application/json" \
+  -d "{\"filename\": \"$ENCODED_PATH.bin\"}" | grep -q "n_restored"; then
+  echo "✓ Restored"
+elif ! curl -s -X POST "http://localhost:8080/slots/0?action=restore" \
   -H "Content-Type: application/json" \
   -d "{\"filename\": \"$ENCODED_PATH.bin\"}" >/dev/null 2>&1; then
-  echo "⚠️  Restore failed (no cache yet or server unavailable)" >&2
+  echo "⚠️  No cache found" >&2
 fi
 
 # Cleanup function - saves KV cache
 save_cache() {
   echo "💾 Saving KV cache: $ENCODED_PATH.bin"
-  curl -s -X POST "http://localhost:8080/slots/0?action=save" \
+  if curl -s -X POST "http://localhost:8080/slots/0?action=save" \
     -H "Content-Type: application/json" \
-    -d "{\"filename\": \"$ENCODED_PATH.bin\"}" >/dev/null 2>&1
+    -d "{\"filename\": \"$ENCODED_PATH.bin\"}" | grep -q "n_saved"; then
+    echo "✓ Saved"
+  fi
 }
 
 # Run opencode in background, wait for it, then save cache
