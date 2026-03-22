@@ -22,9 +22,6 @@ save_cache() {
     -d "{\"filename\": \"$ENCODED_PATH.bin\"}" >/dev/null 2>&1
 }
 
-# Handle signals (Ctrl+C, TERM)
-trap save_cache INT TERM
-
 # Run opencode in background, wait for it, then save cache
 /root/.opencode/bin/opencode "$@" &
 OPENCODE_PID=$!
